@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎄 サンタのお宝探索レーダー</title>
+<style>
+  :root {
+    --bg-color: #0b192c;
+    --card-bg: #132743;
+    --accent-green: #2ecc71;
+    --accent-red: #e74c3c;
+    --accent-gold: #f1c40f;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    text-align: center;
+    background-color: var(--bg-color);
+    color: #fff;
+    margin: 0;
+    padding: 15px 15px 48px;
+    transition: background-color 0.4s ease, color 0.3s ease;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 10px 0 6px;
+    letter-spacing: 0.05em;
+  }
+  .player-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: #fff;
+    font-weight: bold;
+    font-size: 1.05rem;
+    padding: 6px 18px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    box-shadow: 0 3px 10px rgba(231, 76, 60, 0.4);
+  }
+  .radar-box {
+    margin: 0 auto 18px;
+    padding: 20px 15px;
+    border: 3px solid #1e3d6b;
+    border-radius: 24px;
+    background-color: var(--card-bg);
+    max-width: 400px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    transition: all 0.3s ease;
+  }
+  .status {
+    font-size: 1.05rem;
+    font-weight: bold;
+    min-height: 3.2em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+  /* コンパス表示エリア */
+  .compass-wrap {
+    position: relative;
+    width: 190px;
+    height: 190px;
+    margin: 10px auto;
+    border-radius: 50%;
+    border: 4px solid var(--accent-green);
+    background: radial-gradient(circle, #1a365d 0%, #091322 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 20px rgba(46, 204, 113, 0.25), inset 0 0 20px rgba(46, 204, 113, 0.2);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .compass-ring {
+    position: absolute;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, 0.25);
+  }
+  .compass-ring-inner {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+  }
+  .arrow {
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-bottom: 72px solid var(--accent-red);
+    position: relative;
+    transform-origin: 50% 66%;
+    transition: transform 0.15s ease-out;
+    filter: drop-shadow(0 0 10px rgba(231, 76, 60, 0.9));
+    z-index: 2;
+  }
+  .arrow::after {
+    content: "";
+    position: absolute;
+    top: 72px;
+    left: -20px;
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 34px solid #7f8c8d;
+  }
+  /* 5段階LEDインジケーター */
+  .led-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 8px;
+  }
+  .led {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: #2c3e50;
+    transition: background-color 0.1s, box-shadow 0.1s;
+  }
+  .led.on {
+    background-color: #2ecc71;
+    box-shadow: 0 0 10px #2ecc71;
+  }
+  .led.on.warn {
+    background-color: #f39c12;
+    box-shadow: 0 0 12px #f39c12;
+  }
+  .led.on.hot {
+    background-color: #ff3b30;
+    box-shadow: 0 0 14px #ff3b30;
+  }
+  .distance-label {
+    font-size: 0.85rem;
+    color: #bdc3c7;
+    margin-top: 6px;
+  }
+  .distance {
+    font-size: 3.4rem;
+    font-weight: 800;
+    color: var(--accent-green);
+    line-height: 1.1;
+    margin: 4px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-info {
+    font-size: 0.75rem;
+    color: #95a5a6;
+    margin-top: 8px;
+  }
+  .btn-main {
+    width: 100%;
+    max-width: 340px;
+    padding: 16px 24px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+    transition: transform 0.1s;
+  }
+  .btn-main:active {
+    transform: scale(0.97);
+  }
+  .btn-main:disabled {
+    background: #34495e;
+    color: #95a5a6;
+    box-shadow: none;
+  }
+  .btn-found {
+    display: none;
+    width: 100%;
+    max-width: 340px;
+    margin: 14px auto 0;
+    padding: 16px 24px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(231, 76, 60, 0.5);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  /* 距離に応じた背景・レーダー演出 */
+  body.warm {
+    background-color: #2c1e38;
+  }
+  body.warm .compass-wrap {
+    border-color: #f39c12;
+  }
+  body.hot {
+    background-color: #4a1525;
+  }
+  body.hot .compass-wrap {
+    border-color: #ff3b30;
+    box-shadow: 0 0 25px rgba(255, 59, 48, 0.5);
+  }
+  body.arrived {
+    background-color: #d4af37;
+    color: #1a1a1a;
+  }
+  body.arrived .radar-box {
+    background-color: #fffdf0;
+    border-color: #b8860b;
+  }
+  body.arrived .distance {
+    color: #d9534f;
+  }
+  body.arrived .distance-label,
+  body.arrived .meta-info {
+    color: #555;
+  }
+
+  /* 約束画面オーバーレイ */
+  .promise-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at top, #1b3b6f 0%, #091322 100%);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .promise-card {
+    background: #132743;
+    border: 3px solid #f1c40f;
+    border-radius: 24px;
+    padding: 28px 20px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+  }
+  .promise-step {
+    display: inline-block;
+    background: #f1c40f;
+    color: #1a1a1a;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .promise-title {
+    font-size: 1.15rem;
+    color: #a3c6ff;
+    margin-bottom: 16px;
+    font-weight: bold;
+  }
+  .promise-text {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.55;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 22px 16px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .promise-btns {
+    display: flex;
+    gap: 12px;
+  }
+  .btn-yes {
+    flex: 1.3;
+    padding: 16px 12px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+  }
+  .btn-yes:active {
+    transform: scale(0.97);
+  }
+  .btn-no {
+    flex: 1;
+    padding: 16px 12px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    background: #4a5568;
+    color: #e2e8f0;
+    cursor: pointer;
+  }
+  .btn-no:active {
+    transform: scale(0.97);
+  }
+
+  /* 永久ロック画面オーバーレイ */
+  .lock-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0a0000;
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: #ff4d4d;
+  }
+  .lock-card {
+    border: 3px solid #c0392b;
+    background: #1a0505;
+    border-radius: 24px;
+    padding: 32px 20px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 0 40px rgba(231, 76, 60, 0.4);
+  }
+  .lock-icon {
+    font-size: 4rem;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .lock-card h2 {
+    font-size: 1.5rem;
+    color: #ff4d4d;
+    margin: 0 0 14px;
+  }
+  .lock-card p {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: #f5b7b1;
+    margin: 0;
+  }
+
+  /* クリアお祝いモーダル */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 150;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-card {
+    background: linear-gradient(180deg, #fffdf5 0%, #fff3cd 100%);
+    color: #222;
+    border: 4px solid #f1c40f;
+    border-radius: 24px;
+    padding: 28px 20px;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+  }
+  .modal-card h2 {
+    color: #c0392b;
+    font-size: 1.5rem;
+    margin: 0 0 12px;
+  }
+  .modal-card p {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin: 0 0 20px;
+  }
+
+  /* 保護者用セクション */
+  .parent-section {
+    max-width: 420px;
+    margin: 30px auto 0;
+    text-align: left;
+  }
+  details.parent-details {
+    background: #102035;
+    border: 1px solid #28466e;
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+  details.parent-details summary {
+    font-size: 0.88rem;
+    color: #8faed1;
+    cursor: pointer;
+    font-weight: bold;
+    list-style: none;
+    text-align: center;
+  }
+  details.parent-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .parent-note {
+    font-size: 0.78rem;
+    color: #b0c4de;
+    line-height: 1.5;
+    margin: 10px 0 14px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .radius-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+  }
+  .radius-setting input {
+    width: 65px;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1px solid #4a6b94;
+    background: #0b192c;
+    color: #fff;
+    text-align: center;
+    font-size: 0.95rem;
+  }
+  .kid-card {
+    background: #172d4a;
+    border: 1px solid #2f5280;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .kid-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .kid-num {
+    background: #e74c3c;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.8rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .kid-name-input {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #4a6b94;
+    background: #0b192c;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: bold;
+  }
+  .kid-coords {
+    font-size: 0.78rem;
+    color: #95b3d7;
+    margin-bottom: 10px;
+    font-family: monospace;
+  }
+  .kid-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-small {
+    flex: 1;
+    min-width: 110px;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-gps {
+    background: #2980b9;
+  }
+  .btn-copy {
+    background: #16a085;
+  }
+  .btn-preview-kid {
+    background: #8e44ad;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .qr-area {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #365c8d;
+    text-align: center;
+    display: none;
+  }
+  .qr-area.active {
+    display: block;
+  }
+  .qr-img-box {
+    background: #fff;
+    padding: 10px;
+    border-radius: 12px;
+    display: inline-block;
+    margin: 6px 0;
+  }
+  .qr-img-box img {
+    display: block;
+    width: 150px;
+    height: 150px;
+  }
+  .qr-caption {
+    font-size: 0.78rem;
+    color: #f1c40f;
+    font-weight: bold;
+  }
+  .sim-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 12px;
+    border: 1px dashed #4a6b94;
+  }
+  .sim-title {
+    font-size: 0.8rem;
+    color: #f1c40f;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .sim-btns {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .sim-btns button {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+    border: 1px solid #4a6b94;
+    background: #172d4a;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  /* トースト通知 */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95);
+    color: #fff;
+    border: 1px solid #2ecc71;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: bold;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    max-width: 90vw;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 永久ロック画面（約束しないを選んだ場合） -->
+  <div class="lock-overlay" id="lockOverlay">
+    <div class="lock-card">
+      <div class="lock-icon" id="lockSecretIcon" onclick="handleSecretUnlockTap()">🚫🎅🚫</div>
+      <h2>ゲームは起動できません</h2>
+      <p>
+        サンタさんとの約束を<br>
+        「約束しない」と選んだため、<br>
+        このレーダーは完全にロックされました。<br><br>
+        <strong>二度と起動することはできません。</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- QR・専用URLから開いたときに出る「3つの約束」画面 -->
+  <div class="promise-overlay" id="promiseOverlay">
+    <div class="promise-card">
+      <div style="font-size: 2.8rem; margin-bottom: 6px;">🎅📜</div>
+      <div class="promise-step" id="promiseStep">おやくそく 1 / 3</div>
+      <div class="promise-title" id="promiseTitle">サンタさんとの おやくそく</div>
+      <div class="promise-text" id="promiseText">① ゲットしたプレゼントは<br>仲良くわけること</div>
+      <div class="promise-btns">
+        <button class="btn-yes" onclick="answerPromise(true)">🤝 約束する</button>
+        <button class="btn-no" onclick="answerPromise(false)">😈 約束しない</button>
+      </div>
+      <div style="font-size: 0.75rem; color: #f5b7b1; margin-top: 14px;">
+        ※「約束しない」を選ぶと、二度とゲームが起動しなくなります。
+      </div>
+    </div>
+  </div>
+
+  <!-- メインレーダー画面 -->
+  <h1>🎄 サンタのお宝探索レーダー</h1>
+  <div class="player-badge" id="playerBadge">🎅 保護者登録＆テストモード</div>
+
+  <div class="radar-box">
+    <div class="status" id="status">
+      下の「レーダー起動！」をおして<br>プレゼントをさがそう！
+    </div>
+
+    <div class="compass-wrap">
+      <div class="compass-ring"></div>
+      <div class="compass-ring-inner"></div>
+      <div class="arrow" id="arrow"></div>
+    </div>
+    <div style="font-size: 0.8rem; color: #2ecc71; font-weight: bold;">▲ 赤い矢印のほうへすすもう！</div>
+
+    <div class="led-bar" id="ledBar">
+      <div class="led"></div>
+      <div class="led"></div>
+      <div class="led"></div>
+      <div class="led"></div>
+      <div class="led"></div>
+    </div>
+
+    <div class="distance-label">プレゼントまで あと</div>
+    <div class="distance" id="distance">--- m</div>
+    <div class="meta-info" id="metaInfo">GPS待機中</div>
+  </div>
+
+  <button class="btn-main" id="startBtn" onclick="startRadar()">🎄 レーダー起動！（探索スタート）</button>
+  <button class="btn-found" id="foundBtn" onclick="openTreasureModal()">🎁 プレゼントを見つけた！</button>
+
+  <!-- クリアお祝いモーダル -->
+  <div class="modal-overlay" id="treasureModal">
+    <div class="modal-card">
+      <div style="font-size: 3.5rem; margin-bottom: 8px;">🎅🎄🎁</div>
+      <h2 id="modalTitle">メリークリスマス！</h2>
+      <p id="modalMsg">すごい！サンタさんが隠したプレゼントを見つけたね！<br>メリークリスマス！</p>
+      <button class="btn-main" onclick="closeTreasureModal()" style="max-width: 240px;">とじる</button>
+    </div>
+  </div>
+
+  <!-- 保護者用設定セクション（QR・URLから開いたときは自動非表示） -->
+  <div class="parent-section" id="parentSection">
+    <details class="parent-details" open>
+      <summary>🔧 保護者用：りおちゃん・なぎさちゃん・みなとくん 登録＆QR発行</summary>
+
+      <div class="parent-note">
+        ① プレゼントを隠した場所で「📌 今の場所を登録」を押すと、専用QRコードとURLが発行されます。<br>
+        ② 子供たちがそのQRコード／URLを開くと、最初に<strong>「3つの約束」</strong>が表示され、すべて「約束する」を押すとレーダーが起動します。
+      </div>
+
+      <div class="radius-setting">
+        <span>🎯 ゴール判定距離（超高速連打）</span>
+        <div>
+          <input type="number" id="goalRadiusInput" value="5" min="2" max="50" onchange="saveAllData()"> m以内
+        </div>
+      </div>
+
+      <div id="kidsList"></div>
+
+      <!-- 室内テスト用コントロール -->
+      <div class="sim-box">
+        <div class="sim-title">🧪 室内テスト（甲高い機械音とレーダー確認）</div>
+        <div class="sim-btns">
+          <button onclick="simulateDistance(80)">80m</button>
+          <button onclick="simulateDistance(35)">35m</button>
+          <button onclick="simulateDistance(15)">15m</button>
+          <button onclick="simulateDistance(6)">6m</button>
+          <button onclick="simulateDistance(2)">2m!</button>
+        </div>
+        <input type="range" id="simSlider" min="1" max="100" value="60" style="width: 100%;" oninput="simulateDistance(Number(this.value))">
+      </div>
+    </details>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // URLパラメータ取得（子供がQRコードから開いた場合）
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramName = urlParams.get("name");
+    const paramLat = parseFloat(urlParams.get("lat"));
+    const paramLng = parseFloat(urlParams.get("lng"));
+    const paramRadius = parseFloat(urlParams.get("r"));
+
+    // QRまたは専用URLから開かれたかどうか
+    let isKidShareLink = Boolean(paramName && !isNaN(paramLat) && !isNaN(paramLng));
+
+    // デフォルト目的地（愛知県岡崎市高隆寺町字本郷33付近）
+    let targetLat = !isNaN(paramLat) ? paramLat : 34.952050;
+    let targetLng = !isNaN(paramLng) ? paramLng : 137.213150;
+    let goalRadius = !isNaN(paramRadius) ? paramRadius : 5;
+    let playerName = paramName || "";
+
+    // 約束リスト（「じゃま」はひらがな表記）
+    const PROMISES = [
+      "① ゲットしたプレゼントは<br>仲良くわけること",
+      "② ほかの人のゲームの<br>じゃまはしないこと",
+      "③ ずっと仲良く<br>遊ぶこと"
+    ];
+    let promiseIndex = 0;
+    let secretUnlockTaps = 0;
+
+    const LOCK_KEY = "santa_radar_permanent_lock_v2";
+    const PROMISE_DONE_KEY = "santa_radar_promises_agreed_v2";
+
+    const DEFAULT_KIDS = [
+      { id: 0, name: "りおちゃん", lat: 34.952050, lng: 137.213150, registered: false },
+      { id: 1, name: "なぎさちゃん", lat: 34.952180, lng: 137.213300, registered: false },
+      { id: 2, name: "みなとくん", lat: 34.951920, lng: 137.212980, registered: false }
+    ];
+
+    let kidsData = DEFAULT_KIDS;
+    try {
+      const stored = localStorage.getItem("santa_kids_data_v2");
+      if (stored) kidsData = JSON.parse(stored);
+    } catch (e) {}
+
+    try {
+      const savedRadius = localStorage.getItem("santa_goal_radius_v2");
+      if (savedRadius && isNaN(paramRadius)) {
+        goalRadius = Number(savedRadius);
+      }
+    } catch (e) {}
+
+    let audioCtx = null;
+    let beepTimer = null;
+    let currentInterval = 0;
+    let targetBearing = 0;
+    let currentHeading = 0;
+    let gpsReady = false;
+    let isSimulating = false;
+    let isArrived = false;
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isLocked() {
+      try {
+        return localStorage.getItem(LOCK_KEY) === "LOCKED";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function initPage() {
+      // 1. 永久ロック判定（最優先）
+      if (isLocked()) {
+        showPermanentLock();
+        return;
+      }
+
+      document.getElementById("goalRadiusInput").value = goalRadius;
+
+      if (isKidShareLink) {
+        activateChildMode(playerName, targetLat, targetLng, goalRadius, false);
+      } else {
+        // 保護者用画面（QR・URL発行前）では約束画面は出さない
+        renderKidsCards();
+      }
+    }
+
+    function activateChildMode(name, lat, lng, radius, forcePromise = false) {
+      isKidShareLink = true;
+      playerName = name;
+      targetLat = lat;
+      targetLng = lng;
+      goalRadius = radius;
+
+      document.getElementById("playerBadge").textContent = `🎄 ${playerName} せんよう サンタレーダー`;
+      document.getElementById("modalTitle").textContent = `🎉 ${playerName}、おめでとう！`;
+      document.getElementById("modalMsg").innerHTML = `${escapeHtml(playerName)}のプレゼントを発見したね！<br>メリークリスマス！🎅🎁`;
+      document.getElementById("promiseTitle").textContent = `${playerName} へ サンタさんからの おやくそく`;
+      document.getElementById("parentSection").style.display = "none";
+
+      const agreedKey = `${PROMISE_DONE_KEY}_${playerName}`;
+      let alreadyAgreed = false;
+      try {
+        alreadyAgreed = localStorage.getItem(agreedKey) === "YES";
+      } catch (e) {}
+
+      if (forcePromise || !alreadyAgreed) {
+        startPromiseFlow();
+      }
+    }
+
+    function previewChildView(idx) {
+      const kid = kidsData[idx];
+      const r = Number(document.getElementById("goalRadiusInput").value) || 5;
+      showToast(`📱 ${kid.name} のQR読み取り画面を表示します`);
+      activateChildMode(kid.name, kid.lat, kid.lng, r, true);
+    }
+
+    function startPromiseFlow() {
+      promiseIndex = 0;
+      updatePromiseCard();
+      document.getElementById("promiseOverlay").style.display = "flex";
+    }
+
+    function updatePromiseCard() {
+      document.getElementById("promiseStep").textContent = `おやくそく ${promiseIndex + 1} / ${PROMISES.length}`;
+      document.getElementById("promiseText").innerHTML = PROMISES[promiseIndex];
+    }
+
+    function answerPromise(agreed) {
+      initAudio();
+      if (!agreed) {
+        // 「約束しない」を選んだら即座に永久ロック
+        playBeep(400, 0.45);
+        try {
+          localStorage.setItem(LOCK_KEY, "LOCKED");
+        } catch (e) {}
+        document.getElementById("promiseOverlay").style.display = "none";
+        showPermanentLock();
+        return;
+      }
+
+      playBeep(2800, 0.06);
+      promiseIndex++;
+      if (promiseIndex < PROMISES.length) {
+        updatePromiseCard();
+      } else {
+        // 3つすべて約束完了
+        const agreedKey = `${PROMISE_DONE_KEY}_${playerName}`;
+        try {
+          localStorage.setItem(agreedKey, "YES");
+        } catch (e) {}
+        document.getElementById("promiseOverlay").style.display = "none";
+        showToast(`✨ 約束完了！${playerName}のレーダーが使えるよ！`);
+      }
+    }
+
+    function showPermanentLock() {
+      document.getElementById("lockOverlay").style.display = "flex";
+      document.getElementById("parentSection").style.display = "none";
+    }
+
+    // 保護者用の緊急ロック解除（ロック画面の上部アイコンを7回連続タップ）
+    function handleSecretUnlockTap() {
+      secretUnlockTaps++;
+      if (secretUnlockTaps >= 7) {
+        try {
+          localStorage.removeItem(LOCK_KEY);
+        } catch (e) {}
+        secretUnlockTaps = 0;
+        showToast("🔓 保護者用緊急解除：ロックを解除しました！");
+        setTimeout(() => {
+          location.reload();
+        }, 800);
+      }
+    }
+
+    function renderKidsCards() {
+      const container = document.getElementById("kidsList");
+      container.innerHTML = "";
+
+      kidsData.forEach((kid, idx) => {
+        const hasCoords = kid.lat !== null && kid.lng !== null;
+        const statusLabel = kid.registered ? "✅ 現在地登録済み" : "📍 仮座標セット済み（現地で登録可）";
+        const coordText = hasCoords
+          ? `${statusLabel}: ${kid.lat.toFixed(6)}, ${kid.lng.toFixed(6)}`
+          : "未登録（隠し場所でボタンを押してください）";
+
+        const shareUrl = hasCoords ? buildShareUrl(kid.name, kid.lat, kid.lng) : "";
+        const qrImgUrl = hasCoords
+          ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`
+          : "";
+
+        const card = document.createElement("div");
+        card.className = "kid-card";
+        card.innerHTML = `
+          <div class="kid-header">
+            <span class="kid-num">${idx + 1}人目</span>
+            <input type="text" class="kid-name-input" value="${escapeHtml(kid.name)}" onchange="updateKidName(${idx}, this.value)">
+          </div>
+          <div class="kid-coords">${coordText}</div>
+          <div class="kid-actions">
+            <button class="btn-small btn-gps" onclick="registerKidLocation(${idx})">📌 今の場所を登録</button>
+            ${hasCoords ? `<button class="btn-small btn-copy" onclick="copyKidUrl(${idx})">🔗 URLコピー</button>` : ""}
+          </div>
+          ${hasCoords ? `<button class="btn-small btn-preview-kid" onclick="previewChildView(${idx})">▶ 専用画面（約束→レーダー）を試す</button>` : ""}
+          <div class="qr-area ${hasCoords ? "active" : ""}">
+            <div class="qr-caption">📱 ${escapeHtml(kid.name)} のスマホで読み取り（約束画面が出ます）</div>
+            <div class="qr-img-box">
+              ${hasCoords ? `<img src="${qrImgUrl}" alt="${escapeHtml(kid.name)}のQRコード">` : ""}
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateKidName(idx, newName) {
+      kidsData[idx].name = newName.trim() || `${idx + 1}人目`;
+      saveAllData();
+      renderKidsCards();
+    }
+
+    function saveAllData() {
+      goalRadius = Number(document.getElementById("goalRadiusInput").value) || 5;
+      try {
+        localStorage.setItem("santa_kids_data_v2", JSON.stringify(kidsData));
+        localStorage.setItem("santa_goal_radius_v2", String(goalRadius));
+      } catch (e) {}
+      renderKidsCards();
+    }
+
+    function registerKidLocation(idx) {
+      if (!navigator.geolocation) {
+        showToast("⚠️ このブラウザはGPSに対応していません。");
+        return;
+      }
+      showToast(`📡 「${kidsData[idx].name}」の現在地を取得中...`);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          kidsData[idx].lat = pos.coords.latitude;
+          kidsData[idx].lng = pos.coords.longitude;
+          kidsData[idx].registered = true;
+          saveAllData();
+          showToast(`✅ 「${kidsData[idx].name}」の隠し場所を登録＆QR発行しました！`);
+        },
+        () => {
+          showToast("⚠️ 位置情報の取得に失敗しました。スマホの設定を確認してください。");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    function buildShareUrl(name, lat, lng) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const r = Number(document.getElementById("goalRadiusInput").value) || 5;
+      return `${baseUrl}?name=${encodeURIComponent(name)}&lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}&r=${r}`;
+    }
+
+    function copyKidUrl(idx) {
+      const kid = kidsData[idx];
+      if (kid.lat === null) return;
+      const url = buildShareUrl(kid.name, kid.lat, kid.lng);
+      const tempInput = document.createElement("input");
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      showToast(`🔗 「${kid.name}」専用の探索URLをコピーしました！`);
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    // 機械音らしい甲高い電子ブザー音（矩形波・高周波 2400Hz〜3600Hz）
+    function playBeep(freq = 2600, duration = 0.045) {
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // 距離に応じた探知音の間隔と音程（甲高い機械音）
+    function updateBeepSchedule(dist) {
+      let nextInterval = 1800;
+      let freq = 2400;
+
+      if (dist <= goalRadius) {
+        nextInterval = 85;
+        freq = 3600;
+      } else if (dist <= 10) {
+        nextInterval = 210;
+        freq = 3200;
+      } else if (dist <= 25) {
+        nextInterval = 480;
+        freq = 2900;
+      } else if (dist <= 50) {
+        nextInterval = 950;
+        freq = 2650;
+      }
+
+      if (nextInterval !== currentInterval) {
+        currentInterval = nextInterval;
+        if (beepTimer) clearInterval(beepTimer);
+        playBeep(freq, 0.045);
+        beepTimer = setInterval(() => {
+          playBeep(freq, 0.045);
+        }, currentInterval);
+      }
+    }
+
+    async function startRadar() {
+      if (isLocked()) {
+        showPermanentLock();
+        return;
+      }
+
+      initAudio();
+      playBeep(2800, 0.06);
+
+      if (!navigator.geolocation) {
+        showToast("⚠️ お使いのブラウザはGPSに対応していません。");
+        return;
+      }
+
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        try {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res === "granted") {
+            window.addEventListener("deviceorientation", handleOrientation);
+          }
+        } catch (e) {}
+      } else {
+        window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+        window.addEventListener("deviceorientation", handleOrientation, true);
+      }
+
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("startBtn").textContent = "📡 レーダー探索中...";
+      document.getElementById("status").innerHTML = "GPS電波を受信中...<br>すこし歩いてみよう！";
+
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          if (isSimulating) return;
+          gpsReady = true;
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy);
+
+          const dist = Math.round(calcDistance(lat, lng, targetLat, targetLng));
+          targetBearing = calcBearing(lat, lng, targetLat, targetLng);
+
+          updateArrow();
+          updateRadarDisplay(dist, `GPS誤差: 約${acc}m`);
+        },
+        () => {
+          document.getElementById("status").innerHTML = "位置情報が取得できません。<br>スマホの設定を確認してね。";
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function handleOrientation(event) {
+      let heading = null;
+      if (event.webkitCompassHeading !== undefined) {
+        heading = event.webkitCompassHeading;
+      } else if (event.alpha !== null) {
+        heading = 360 - event.alpha;
+      }
+      if (heading !== null) {
+        currentHeading = heading;
+        updateArrow();
+      }
+    }
+
+    function updateArrow() {
+      if (!gpsReady && !isSimulating) return;
+      const angle = (targetBearing - currentHeading + 360) % 360;
+      document.getElementById("arrow").style.transform = `rotate(${angle}deg)`;
+    }
+
+    function updateRadarDisplay(dist, metaText) {
+      document.getElementById("distance").textContent = `${dist} m`;
+      document.getElementById("metaInfo").textContent = metaText;
+
+      updateBeepSchedule(dist);
+
+      const leds = document.querySelectorAll("#ledBar .led");
+      let litCount = 1;
+      let ledClass = "on";
+
+      if (dist <= goalRadius) {
+        litCount = 5;
+        ledClass = "on hot";
+      } else if (dist <= 10) {
+        litCount = 4;
+        ledClass = "on hot";
+      } else if (dist <= 25) {
+        litCount = 3;
+        ledClass = "on warn";
+      } else if (dist <= 50) {
+        litCount = 2;
+        ledClass = "on";
+      }
+
+      leds.forEach((led, i) => {
+        led.className = i < litCount ? `led ${ledClass}` : "led";
+      });
+
+      const body = document.body;
+      const statusEl = document.getElementById("status");
+      const foundBtn = document.getElementById("foundBtn");
+
+      if (dist <= goalRadius) {
+        body.className = "arrived";
+        statusEl.innerHTML = "🚨 <b>超接近！すぐ目の前だ！</b><br>この周辺をよくさがしてみよう！";
+        foundBtn.style.display = "block";
+        if (!isArrived && navigator.vibrate) {
+          navigator.vibrate([200, 100, 200, 100, 300]);
+        }
+        isArrived = true;
+      } else if (dist <= 15) {
+        body.className = "hot";
+        statusEl.innerHTML = "🔥 <b>かなり近いぞ！！</b><br>ピピピ音と矢印をよく見て！";
+        foundBtn.style.display = "none";
+        isArrived = false;
+      } else if (dist <= 40) {
+        body.className = "warm";
+        statusEl.innerHTML = "📡 <b>反応あり！近づいている！</b><br>赤い矢印のほうへすすもう！";
+        foundBtn.style.display = "none";
+        isArrived = false;
+      } else {
+        body.className = "";
+        statusEl.innerHTML = "🧭 <b>探索中...</b><br>赤い矢印が上をむくように歩こう！";
+        foundBtn.style.display = "none";
+        isArrived = false;
+      }
+    }
+
+    function simulateDistance(dist) {
+      initAudio();
+      isSimulating = true;
+      document.getElementById("simSlider").value = dist;
+      targetBearing = (targetBearing + 25) % 360;
+      updateArrow();
+      updateRadarDisplay(dist, "🧪 室内シミュレーション中");
+    }
+
+    function openTreasureModal() {
+      if (beepTimer) {
+        clearInterval(beepTimer);
+        beepTimer = null;
+        currentInterval = 0;
+      }
+      playBeep(2093, 0.1);
+      setTimeout(() => playBeep(2637, 0.1), 110);
+      setTimeout(() => playBeep(3136, 0.22), 220);
+      document.getElementById("treasureModal").style.display = "flex";
+    }
+
+    function closeTreasureModal() {
+      document.getElementById("treasureModal").style.display = "none";
+    }
+
+    function calcDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function calcBearing(lat1, lon1, lat2, lon2) {
+      const toRad = deg => deg * Math.PI / 180;
+      const toDeg = rad => rad * 180 / Math.PI;
+      const φ1 = toRad(lat1);
+      const φ2 = toRad(lat2);
+      const Δλ = toRad(lon2 - lon1);
+      const y = Math.sin(Δλ) * Math.cos(φ2);
+      const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    window.onload = function () {
+      initPage();
+    };
+  </script>
+</body>
+</html>
